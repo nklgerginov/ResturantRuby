@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админ Панел — Огнище</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --paper: #2d2d2d;
+    --text: #ffffff;
+    --text-muted: #aaaaaa;
+    --accent: #E8663A;
+    --gold: #C9A84C;
+    --r: 12px;
+  }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0; padding: 16px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
+  
+  .tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid #333; padding-bottom: 12px; }
+  .tab-btn {
+    background: transparent; border: 1px solid #444; color: var(--text-muted);
+    padding: 10px 20px; border-radius: 30px; cursor: pointer; font-size: 0.95rem; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .card {
+    background: var(--paper);
+    padding: 20px;
+    border-radius: var(--r);
+    border: 1px solid #444;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+  .card-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 12px; }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; background: #444; color: #ddd; }
+  .status-select { 
+    background: #3c3c3c; color: white; border: 1px solid #555; 
+    padding: 12px; border-radius: 8px; width: 100%; margin-top: 15px; 
+    cursor: pointer; font-size: 1rem; -webkit-appearance: none; appearance: none;
+  }
+  .info { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 6px;}
+
+  /* Menu Item Styles */
+  .menu-item-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #333; }
+  .btn-add { background: #2ea44e; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-content { background: var(--paper); padding: 24px; border-radius: 16px; width: 100%; max-width: 450px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85rem; color: #888; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 12px; border-radius: 8px; background: #1a1a1a; border: 1px solid #444; color: white; font-size: 1rem;
+    -webkit-appearance: none; appearance: none;
+  }
+  .modal-actions { display: flex; gap: 12px; margin-top: 20px; }
+  .modal-actions button { flex: 1; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 1rem; }
+  .btn-cancel { background: #444; color: white; }
+  .btn-save { background: var(--accent); color: white; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔥 Огнище - Администрация</h1>
+  <span id="connectionStatus" style="font-weight: 500; color: #ff4d4d; font-size: 0.9rem;">🔴 Офлайн</span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('orders')">📦 Поръчки</button>
+  <button class="tab-btn" onclick="switchTab('menu')">🍽️ Меню</button>
+</div>
+
+<!-- ORDERS VIEW -->
+<div id="view-orders" class="view active">
+  <div class="grid" id="ordersGrid">
+    <p style="color:#888">Зареждане на поръчки...</p>
+  </div>
+</div>
+
+<!-- MENU VIEW -->
+<div id="view-menu" class="view">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h2>Управление на менюто</h2>
+    <button class="btn-add" onclick="openMenuModal()">+ Нов артикул</button>
+  </div>
+  <div id="menuList" class="card" style="padding:0 20px;">
+    <!-- Items loaded here -->
+  </div>
+</div>
+
+<!-- MENU MODAL -->
+<div id="menuModal" class="modal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Добавяне на артикул</h3>
+    <input type="hidden" id="item-id">
+    <div class="form-group">
+      <label>Име</label>
+      <input type="text" id="item-name" placeholder="напр. Шопска салата">
+    </div>
+    <div class="form-group" style="display:grid; grid-template-columns: 80px 1fr; gap:12px;">
+      <div>
+        <label>Емоджи</label>
+        <input type="text" id="item-emoji" placeholder="🥗">
+      </div>
+      <div>
+        <label>Категория</label>
+        <select id="item-category"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Описание</label>
+      <textarea id="item-desc" rows="2"></textarea>
+    </div>
+    <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+      <div>
+        <label>Цена (лв)</label>
+        <input type="number" id="item-price" step="0.5">
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; padding-top:24px;">
+        <input type="checkbox" id="item-popular" style="width:20px; height:20px;">
+        <label style="margin:0;">Популярно</label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeMenuModal()">Отказ</button>
+      <button class="btn-save" onclick="saveMenuItem()">Запази</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = '/api/v1';
+
+// ─── TAB SYSTEM ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  
+  const targetTab = tab === 'orders' ? 0 : 1;
+  document.querySelectorAll('.tab-btn')[targetTab].classList.add('active');
+  document.getElementById(`view-${tab}`).classList.add('active');
+  
+  if(tab === 'orders') fetchOrders();
+  if(tab === 'menu') fetchMenuItems();
+}
+
+// ─── ORDERS ──────────────────────────────────────────────────────────────────
+async function fetchOrders() {
+  try {
+    const res = await fetch(`${API_BASE}/admin/orders`);
+    const orders = await res.json();
+    renderOrders(orders);
+  } catch (err) {
+    document.getElementById('ordersGrid').innerHTML = '<p style="color:red">Грешка при зареждане на поръчки.</p>';
+  }
+}
+
+function renderOrders(orders) {
+  const grid = document.getElementById('ordersGrid');
+  if(orders.length === 0) {
+    grid.innerHTML = '<p style="padding:20px; color:#888;">Няма активни поръчки.</p>';
+    return;
+  }
+  
+  grid.innerHTML = orders.map(o => {
+    const isDelivery = o.delivery_type === 'delivery';
+    return `
+    <div class="card" id="order-${o.id}">
+      <div class="card-header">
+        <span style="color:var(--accent); font-weight:700;">${o.order_number}</span>
+        <span class="badge">${o.total.toFixed(2)} лв</span>
+      </div>
+      
+      <div style="margin-bottom:12px;">
+        <div class="info" style="color:#eee; font-weight:600; font-size:1rem;">👤 ${o.customer_name}</div>
+        <div class="info">📞 <a href="tel:${o.customer_phone}" style="color:inherit; text-decoration:none;">${o.customer_phone}</a></div>
+      </div>
+
+      <div class="info" style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
+        <span style="background:${isDelivery ? '#2ea44e' : '#555'}; color:white; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700; text-transform:uppercase;">
+          ${isDelivery ? '🚀 Доставка' : '🛍️ На място'}
+        </span>
+        <span style="font-size:0.8rem; color:#888;">🕒 ${new Date(o.created_at).toLocaleTimeString('bg-BG')}</span>
+      </div>
+
+      ${isDelivery ? `
+        <div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; margin-bottom:12px; border-left:3px solid var(--accent);">
+          <div style="font-size:0.9rem; color:#eee; margin-bottom:4px;">📍 <strong>${o.address}</strong></div>
+          <div style="font-size:0.8rem; color:#aaa;">
+            ${o.door_code ? `Код: ${o.door_code}` : ''} 
+            ${o.floor ? ` Ет: ${o.floor}` : ''}
+          </div>
+          <button onclick="navigator.clipboard.writeText('${o.address}')" style="margin-top:8px; background:none; border:1px solid #555; color:#888; padding:4px 8px; border-radius:4px; font-size:0.7rem; cursor:pointer;">Копирай адрес</button>
+        </div>
+      ` : ''}
+
+      ${o.notes ? `
+        <div style="font-style:italic; font-size:0.85rem; color:var(--gold); margin-bottom:12px; padding:8px; background:rgba(201,168,76,0.05); border-radius:6px;">
+          💬 ${o.notes}
+        </div>
+      ` : ''}
+      
+      <div style="margin: 16px 0; border-top: 1px solid #444; padding-top: 12px; max-height: 150px; overflow-y: auto;">
+        ${o.items.map(i => `
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem; margin-bottom:6px;">
+            <span>${i.emoji} ${i.name}</span>
+            <span style="font-weight:700">x${i.qty}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="margin-top:auto;">
+        <div style="font-size:0.7rem; color:#666; margin-bottom:4px;">Плащане: ${o.payment_type === 'card' ? '💳 Карта' : '💵 В брой'}</div>
+        <select class="status-select" onchange="updateStatus(${o.id}, this.value)">
+          <option value="pending" ${o.status=='pending'?'selected':''}>⏳ Чакаща</option>
+          <option value="confirmed" ${o.status=='confirmed'?'selected':''}>✅ Потвърдена</option>
+          <option value="preparing" ${o.status=='preparing'?'selected':''}>👨‍🍳 Приготвя се</option>
+          <option value="ready" ${o.status=='ready'?'selected':''}>📦 Готова</option>
+          <option value="delivering" ${o.status=='delivering'?'selected':''}>🛵 Пътува</option>
+          <option value="delivered" ${o.status=='delivered'?'selected':''}>🏁 Доставена</option>
+          <option value="cancelled" ${o.status=='cancelled'?'selected':''}>❌ Отменена</option>
+        </select>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function updateStatus(id, newStatus) {
+  try {
+    await fetch(`${API_BASE}/admin/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus })
+    });
+  } catch (err) { alert("Грешка при обновяване на статуса"); }
+}
+
+// ─── MENU MANAGEMENT ─────────────────────────────────────────────────────────
+let categories = [];
+async function fetchMenuItems() {
+  try {
+    // Load categories for dropdown first if not loaded
+    if(categories.length === 0) {
+      const cRes = await fetch(`${API_BASE}/categories`);
+      categories = await cRes.json();
+      document.getElementById('item-category').innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    const res = await fetch(`${API_BASE}/admin/menu_items`);
+    const items = await res.json();
+    renderMenuList(items);
+  } catch (err) { console.error(err); }
+}
+
+function renderMenuList(items) {
+  const list = document.getElementById('menuList');
+  list.innerHTML = items.map(i => `
+    <div class="menu-item-row">
+      <span style="font-size:1.5rem; width:40px;">${i.emoji}</span>
+      <div style="flex:1">
+        <div style="font-weight:600">${i.name} ${i.popular ? '🔥' : ''}</div>
+        <div style="font-size:0.8rem; color:#888">${i.price.toFixed(2)} лв.</div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button onclick='editMenuItem(${JSON.stringify(i).replace(/'/g, "&apos;")})' style="background:#555; border:none; color:white; padding:6px 12px; border-radius:4px; cursor:pointer;">Молив</button>
+        <button onclick="deleteMenuItem(${i.id})" style="background:#c84b2f; border:none; color:white; padding:6px 12px; border-radius:4px; cursor:pointer;">Триене</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openMenuModal() {
+  document.getElementById('modalTitle').textContent = 'Добавяне на артикул';
+  document.getElementById('item-id').value = '';
+  document.getElementById('item-name').value = '';
+  document.getElementById('item-emoji').value = '🥗';
+  document.getElementById('item-desc').value = '';
+  document.getElementById('item-price').value = '';
+  document.getElementById('item-popular').checked = false;
+  document.getElementById('menuModal').style.display = 'flex';
+}
+
+function editMenuItem(item) {
+  document.getElementById('modalTitle').textContent = 'Редактиране на артикул';
+  document.getElementById('item-id').value = item.id;
+  document.getElementById('item-name').value = item.name;
+  document.getElementById('item-emoji').value = item.emoji;
+  document.getElementById('item-category').value = item.category_id;
+  document.getElementById('item-desc').value = item.desc;
+  document.getElementById('item-price').value = item.price;
+  document.getElementById('item-popular').checked = item.popular;
+  document.getElementById('menuModal').style.display = 'flex';
+}
+
+function closeMenuModal() { document.getElementById('menuModal').style.display = 'none'; }
+
+async function saveMenuItem() {
+  const id = document.getElementById('item-id').value;
+  const data = {
+    name: document.getElementById('item-name').value,
+    emoji: document.getElementById('item-emoji').value,
+    category_id: document.getElementById('item-category').value,
+    desc: document.getElementById('item-desc').value,
+    price: parseFloat(document.getElementById('item-price').value),
+    popular: document.getElementById('item-popular').checked
+  };
+
+  const url = id ? `${API_BASE}/admin/menu_items/${id}` : `${API_BASE}/admin/menu_items`;
+  const method = id ? 'PATCH' : 'POST';
+
+  try {
+    await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    closeMenuModal();
+    fetchMenuItems();
+  } catch (err) { alert("Грешка при запис"); }
+}
+
+async function deleteMenuItem(id) {
+  if(!confirm("Сигурни ли сте, че искате да изтриете този артикул?")) return;
+  try {
+    const res = await fetch(`${API_BASE}/admin/menu_items/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error();
+    fetchMenuItems();
+  } catch (err) { alert("Грешка при изтриване на артикула."); }
+}
+
+// ─── SSE & UTILS ─────────────────────────────────────────────────────────────
+const bell = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'); // Subtle kitchen bell
+
+let reconnectTimeout = 1000;
+function connectSSE() {
+  const source = new EventSource(`${API_BASE}/stream`);
+  const statusEl = document.getElementById('connectionStatus');
+  
+  source.onopen = () => {
+    statusEl.textContent = '🟢 На живо';
+    statusEl.style.color = 'lime';
+    reconnectTimeout = 1000; // Reset
+  };
+  
+  source.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if(data.action === 'new_order') {
+      bell.play().catch(() => {}); // Play sound
+      if(document.getElementById('view-orders').classList.contains('active')) fetchOrders();
+    }
+    if(data.action === 'status_update') {
+      if(document.getElementById('view-orders').classList.contains('active')) fetchOrders();
+    }
+  };
+  
+  source.onerror = () => {
+    source.close();
+    statusEl.textContent = '🔴 Офлайн (Свързване...)';
+    statusEl.style.color = '#ff4d4d';
+    // Backoff reconnection
+    setTimeout(connectSSE, reconnectTimeout);
+    reconnectTimeout = Math.min(reconnectTimeout * 2, 30000);
+  };
+}
+
+fetchOrders();
+connectSSE();
+</script>
+
+</body>
+</html>
