@@ -1,5 +1,7 @@
 # Ognishte (Огнище) - Ruby Restaurant System
 
+<img width="1887" height="481" alt="image" src="https://github.com/user-attachments/assets/6db1fe81-9cbd-4f32-9a51-92d5acbb19b3" />
+
 A lightweight, high-performance Ruby application handling the backend operations for the "Ognishte" restaurant.
 
 ## Architecture Strategy
@@ -80,3 +82,20 @@ Because the system is a standard Ruby (`Rack`) application, you can run it local
    bundle exec puma -C config/puma.rb 2>&1
    ```
 6. Make sure the `ognishte/db` directory is on persistent storage (or point `ActiveRecord::Base.establish_connection` at your production database).
+
+### Screenshots
+<table>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/46c7acf4-467f-4e6b-adfd-336a40a4e4af" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/68af1657-6e7a-4586-b555-7f20a9f4049b" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/bb9b1207-000d-44b0-bdd0-4a995ea3c97d" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/c289d047-dca2-4337-90dd-81a839635422" width="200" alt="image" /></td>
+  </tr>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/e7d5492d-feec-4817-8d94-493235cb57ee" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/80352d9e-1dea-4e5c-94d0-67e2d98dac06" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/84b2c989-219f-4c6a-a955-36d36be8ddf4" width="200" alt="image" /></td>
+    <td><img src="https://github.com/user-attachments/assets/432950fe-c6bc-4a2a-8a64-6af90b7e1409" width="200" alt="image" /></td>
+  </tr>
+</table>
+
